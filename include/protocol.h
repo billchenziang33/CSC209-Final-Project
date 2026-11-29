@@ -13,7 +13,8 @@
 
 #define PROTOCOL_VERSION 1u
 #define PROTOCOL_HEADER_BYTES 4u
-#define PROTOCOL_MAX_FRAME_BYTES 4096u
+#define PROTOCOL_MAX_PAYLOAD_BYTES 4096u
+#define PROTOCOL_MAX_FRAME_BYTES (PROTOCOL_HEADER_BYTES + PROTOCOL_MAX_PAYLOAD_BYTES)
 #define PROTOCOL_MAX_DESCRIPTION_BYTES 256u
 #define PROTOCOL_MAX_ERROR_BYTES 128u
 #define PROJECT_MAX_CLIENTS 32u
@@ -87,13 +88,20 @@ typedef struct {
     char text[PROTOCOL_MAX_DESCRIPTION_BYTES + 1u];
 } protocol_message_t;
 
-/* Encode a full length-prefixed frame; return 0 or -1 with errno set. */
+/* Encode one complete frame. Return 0, or -1 with errno set.
+ * On success, *frame_length includes the header. Text length excludes NUL.
+ */
 int protocol_encode_frame(const protocol_message_t *message,
                           uint8_t *frame,
                           size_t frame_capacity,
                           size_t *frame_length);
 
-/* Decode one payload after its four-byte header has been removed. */
+/* Decode payload bytes after the header. Return 0 on success.
+ * An unsupported command token with a usable request ID returns -1 with
+ * errno set to ENOTSUP and that ID in message->request_id. Other malformed
+ * payloads return -1 with errno set to EPROTO. A valid HELLO version number
+ * is decoded even when the version is unsupported by the application.
+ */
 int protocol_decode_payload(const uint8_t *payload,
                             size_t payload_length,
                             protocol_message_t *message);
