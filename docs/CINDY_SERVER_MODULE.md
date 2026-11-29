@@ -17,6 +17,58 @@ After the integrator publishes the contract, fetch and merge `origin/Bill` into 
 - If the protocol document and a header disagree, stop and ask the integrator to resolve the mismatch before coding against either version.
 - Keep the module independent of Jennifer's source files. Integration happens through the agreed wire protocol and public C interfaces, not by including or calling code from `src/client/`.
 
+## Frozen shared contract — version 1
+
+This team has selected an in-memory, multi-client task board. The application supports adding, listing, claiming, and completing tasks, plus optional live notifications. This is the team's selected application; the course handout does not prescribe these features.
+
+### Wire format and common limits
+
+- TCP over IPv4. Each message is a four-byte unsigned payload length in network byte order, followed by the payload. The length excludes the header and must be 1–4096 bytes.
+- Payloads are ASCII fields separated by literal TAB bytes. Do not send C structs directly. Descriptions are 1–256 printable ASCII bytes and cannot contain TAB, CR, LF, NUL, or other control bytes.
+- Request and task IDs are unsigned decimal values from 1 to 4294967295, with no leading zeroes. Owner ID 0 means unclaimed.
+- The server permits at most 32 connected clients and 128 tasks. Protocol constants and message structures are in include/protocol.h.
+- TCP reads/writes may be partial or coalesce messages. Preserve per-connection input and output state; use the shared codec functions for complete frame encoding/decoding.
+
+### Message catalog
+
+| Direction | Message payload |
+|---|---|
+| Client → Server | HELLO<TAB>1 (first frame only) |
+| Client → Server | ADD<TAB><request_id><TAB><description> |
+| Client → Server | LIST<TAB><request_id> |
+| Client → Server | CLAIM<TAB><request_id><TAB><task_id> |
+| Client → Server | DONE<TAB><request_id><TAB><task_id> |
+| Client → Server | WATCH<TAB><request_id><TAB>ON or OFF |
+| Client → Server | QUIT<TAB><request_id> |
+| Server → Client | WELCOME<TAB><session_id> |
+| Server → Client | OK<TAB><request_id><TAB><operation><TAB><value>; QUIT has no value field |
+| Server → Client | ERROR<TAB><request_id><TAB><code><TAB><message> |
+| Server → Client | LIST_BEGIN<TAB><request_id><TAB><count>, then count TASK records, then LIST_END<TAB><request_id> |
+| Server → Client | TASK<TAB><request_id><TAB><task_id><TAB><status><TAB><owner_id><TAB><description> |
+| Server → Client | EVENT<TAB><kind><TAB><task_id><TAB><status><TAB><owner_id><TAB><description> (unsolicited) |
+
+In these rows, <TAB> means one literal tab byte and angle-bracketed names are placeholders. Events may interleave with a LIST response. Event kinds are TASK_ADDED, TASK_CLAIMED, TASK_DONE, and TASK_REOPENED. Statuses are OPEN, CLAIMED, and DONE.
+
+### Shared behavior and error rules
+
+- The first frame must be HELLO version 1. The server responds WELCOME with a positive session ID before accepting other requests.
+- Clients use positive, monotonically increasing request IDs per connection and send one request at a time. LIST finishes only at its matching LIST_END.
+- ADD creates an OPEN task with a unique increasing ID. CLAIM succeeds only for OPEN tasks. DONE succeeds only for a task claimed by the same session. A disconnect reopens that session's claimed tasks and notifies watchers.
+- Valid requests that fail receive an ERROR with the same request ID and keep the connection open. Malformed payloads receive ERROR with ID 0 if safe, then close. Invalid frame lengths, EOF, reset, unrecoverable I/O, or output-queue overflow close only the affected connection.
+- Error codes: BAD_VERSION, BAD_REQUEST, UNKNOWN_COMMAND, TASK_NOT_FOUND, TASK_NOT_OPEN, NOT_OWNER, CAPACITY_REACHED, SERVER_FULL, SERVER_ERROR.
+- Cindy owns the server's socket lifecycle, concurrency loop, per-client partial-frame buffers, output queues, and task state. Jennifer owns the client connection, terminal input/output, command mapping, and response/event presentation. Both use the same wire contract but must not include or call each other's source files.
+
+### Stable module APIs
+
+The shared headers are maintained on the Bill branch. Do not create local competing definitions.
+
+- Server: include/server.h declares server_config_t with bind_ipv4, port, and stop_requested, plus int server_run(const server_config_t *config). Cindy implements this API.
+- Client: include/client.h declares client_config_t with host, port, input, and output, plus int client_run(const client_config_t *config). Jennifer implements this API; NULL input/output means stdin/stdout.
+- Protocol codec: include/protocol.h declares protocol_encode_frame(), protocol_decode_payload(), and protocol_frame_payload_length(). Bill owns the shared codec implementation. Use the functions; do not write a second serializer/parser.
+- After these files are published on Bill, fetch and merge origin/Bill into your branch before coding so the files exist in your worktree. If a signature or field prevents your module from meeting the contract, propose one change to Bill first and wait for the shared decision.
+
+The complete specification is docs/protocol.md. Keep it as the detailed source of truth if this summary and the protocol document ever differ; ask Bill to reconcile any mismatch before implementing.
+
 ## Ownership
 
 Work only on:
