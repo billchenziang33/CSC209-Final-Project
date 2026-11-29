@@ -13,7 +13,7 @@
 typedef struct {
     const char *host; /* Host name or IPv4 address resolved with AF_INET. */
     uint16_t port;    /* Must be in the range 1 through 65535. */
-    FILE *input;      /* NULL selects stdin; useful for repeatable module tests. */
+    FILE *input;      /* NULL selects stdin; input must be descriptor-backed for poll() (stdin/files/pipes). */
     FILE *output;     /* NULL selects stdout; useful for repeatable module tests. */
 } client_config_t;
 
