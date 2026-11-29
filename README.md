@@ -1,32 +1,13 @@
 # CSC 209 Final Project
 
-A team project for CSC 209. The team has selected a socket-based design. Feature requirements and implementation details will be added by the team as the design is finalized.
+The project design is a shared task board. A C server holds the board in memory, and multiple C client processes interact with it over TCP.
 
-## Repository Structure
+- [Protocol v1](docs/protocol.md) defines wire bytes, message types, request and response rules, and task state.
+- [Architecture and integration](docs/architecture.md) defines component boundaries, the planned build, integration order, and the rubric checks for the executable.
+- [Cindy's server brief](docs/CINDY_SERVER_MODULE.md) describes the server module and its acceptance criteria.
+- [Jennifer's client brief](docs/JENNIFER_CLIENT_MODULE.md) describes the client module and its acceptance criteria.
+- [Shared headers](include/) declare the public client, server, and codec interfaces.
 
-- `src/client/` — client-side module
-- `src/server/` — server-side module
-- `src/integration/` — integration code maintained on the `BILL-Build` branch
-- `tests/` — automated and manual test materials
-- `docs/` — project notes and submission documentation
+The four branches share this design baseline. Cindy and Jennifer work in their own branches and open pull requests targeting `Bill`. Bill owns the shared codec and entry points, reviews both modules, and verifies the assembled project on teach.cs. The verified implementation then goes from `Bill` to `main`.
 
-## Branch Workflow
-
-- `main` — final, reviewed project branch. Merge the integrated implementation here after it has been tested.
-- `Cindy` — independent module development.
-- `Jennifer` — independent module development.
-- `BILL-Build` — integration, debugging, and end-to-end testing of the team modules before they are merged into `main`.
-
-Each contributor should commit only their assigned work to their own branch. Pull requests into `BILL-Build` can be used to integrate the two modules. Once the combined program has been reviewed and tested, merge the completed result into `main`.
-
-## Build and Run
-
-Build and run commands: to be documented after the implementation and interface are agreed upon.
-
-## Testing
-
-Test plan and test commands: to be documented alongside the implementation.
-
-## Contributions
-
-Record each team member's actual contributions in the final project documentation.
+The current repository snapshot is the design baseline. The build commands in the architecture document describe the expected interface once the modules and build files are implemented.

@@ -1,66 +1,24 @@
 # Jennifer — Client Module Work Brief
 
-## Purpose
+Work on the `Jennifer` branch. Your module runs the interactive TCP client for the in-memory task board. Bill reviews and merges your pull request into `Bill`.
 
-Implement the client-side module for the CSC209 Fall 2026 Socket Project. This brief is a work assignment for the `Jennifer` branch; the official course handout is the authority for grading requirements.
+## Start here
 
-The client must connect to the team's server over TCP, exchange structured messages using the shared protocol, and make the application's agreed features usable from the command line. The final application must be written in C and build and run on `teach.cs` without downloaded libraries.
+1. Pull the latest `Jennifer`. Read [Protocol v1](protocol.md), [Architecture and Integration](architecture.md), and [client.h](../include/client.h). The branch already contains the starter contract.
+2. Implement `int client_run(const client_config_t *config)` in `src/client/`. The config gives an IPv4 host and port and optional input/output streams. NULL streams select stdin/stdout. The caller retains ownership of the streams. Return 0 after normal completion or -1 with `errno` set on an unrecoverable failure. Your module owns the socket it opens.
+3. Use [protocol.h](../include/protocol.h) for the message data structure and codec signatures. Bill provides the codec and executable argument handling. Compile your module objects while the codec is pending, then sync Bill's codec commit for run checks.
 
-## Source of truth and coordination
+## Implementation
 
-Before implementing commands or message encoding, obtain the application behavior and protocol contract from the project integrator on `BILL-Build`. Follow the agreed `docs/protocol.md` and shared protocol header once they are published.
+- Resolve and connect to the supplied IPv4 host and port. Send `HELLO` version 1 and wait for `WELCOME` before issuing commands. Surface connection and handshake errors and release the socket.
+- Read the CLI commands listed in the architecture document. Implement `ADD`, `LIST`, `CLAIM`, `DONE`, `WATCH ON`, `WATCH OFF`, and `QUIT`. Report invalid local input and keep the interaction running. Convert valid commands into typed messages with monotonically increasing request IDs. Keep one outstanding request.
+- TCP frames use a four-byte big-endian payload length, then 1–4,096 ASCII bytes. Fields are separated by literal tabs. Use the shared codec and handle partial and coalesced reads, incomplete writes and oversized or malformed responses.
+- Present `OK` and matching `ERROR` responses, and enforce LIST count, request ID and `LIST_END` rules. Handle unsolicited `EVENT` frames both during a request and while waiting for input. Clearly distinguish those events in terminal output.
+- Handle terminal protocol errors, unexpected disconnect during a response and normal shutdown. QUIT waits for its matching acknowledgment. On input EOF, finish a pending request before exiting or report that it failed. Verify interactive use and redirected sample input.
 
-- Do not invent message names, byte layouts, limits, or application features.
-- Do not assume the example Task Board's commands are required. That project is only a reference example.
-- If the protocol document and a header disagree, stop and ask the integrator to resolve the mismatch before coding against either version.
-- Keep this module independent of Cindy's source files. The client communicates with the server through TCP and the agreed protocol; it must not include or call code from `src/server/`.
+## Verification and handoff
 
-## Ownership
-
-Work only on:
-
-- `src/client/` — client implementation and its private headers.
-- `tests/client/` — client-focused tests or test fixtures.
-
-Do not edit:
-
-- `src/server/`
-- `src/integration/`
-- Shared protocol headers or `docs/protocol.md`
-- The root Makefile, README, report, or submission files
-
-If the current branch does not yet contain these directories, create the needed directories and files under the paths above. Keep the public client API small and document it in a header so the integrator can invoke it without depending on private implementation details.
-
-## Work sequence
-
-1. **Confirm the user-visible behavior.** Ask the integrator for the list of supported operations, expected inputs, and how results and server errors should be presented. Do not add unapproved application features.
-2. **Design the client API.** Define the smallest public interface needed to parse arguments, connect, run the client interaction, and clean up. Give the integrator function names, arguments, return values, ownership rules, and assumptions before the API is treated as stable.
-3. **Validate startup input.** Parse and validate the agreed host/address, port, and any application arguments. Print a concise usage message for invalid command lines and avoid using uninitialized or out-of-range values.
-4. **Implement TCP connection and message exchange.** Use `socket()` and `connect()` correctly. Follow the shared message framing and encoding. TCP is a byte stream, so handle partial sends and receives and do not assume one call corresponds to one complete message.
-5. **Support the agreed interaction flow.** Implement the commands and response display defined by the product/protocol contract. Support repeated exchanges for as long as the design requires; the handout considers a one-request/one-reply client that immediately exits too simple for an A-level project.
-6. **Handle server responses and failures.** Display structured success and error responses clearly. Handle connection refusal, server disconnect/EOF, malformed or oversized responses, and send/receive errors without hanging or using invalid data.
-7. **Keep the client testable without Cindy's code.** Write client-focused tests using a small mock TCP server or another agreed fixture. Verify input validation, message encoding, response parsing, repeated exchanges, and at least two failure cases. Do not import or copy the server implementation into these tests.
-8. **Document the implementation for integration.** Provide exact module test/build commands and the file/line locations for argument parsing, `connect()`, message send/receive loops, response handling, and cleanup.
-
-## Acceptance checklist
-
-The client module is ready for integration when:
-
-- It is written in C and uses only libraries available on `teach.cs`.
-- Its public API and protocol assumptions are documented and agreed with the integrator.
-- It connects to the specified server using TCP and follows the shared framing exactly.
-- It supports the agreed application operations and repeated interactions.
-- Partial I/O, server EOF/disconnect, malformed input, and ordinary connection errors are handled safely.
-- At least two meaningful failure cases have repeatable tests and documented detection/response behavior.
-- The module compiles cleanly with the project's separate-compilation build once the integrator wires it into the root Makefile.
-- The handoff lists files changed, test commands/results, remaining limitations, and relevant code locations.
-
-## Branch and handoff
-
-Commit this work to the `Jennifer` branch only. Open a pull request with base branch `BILL-Build`; do not merge directly into `main`. Keep commits focused. In the pull request description, state the server/protocol version used and summarize the client API so the integrator can review compatibility.
-
-The final report and demo are team deliverables. Give the integrator accurate notes for the Contributions section and file/line references for the client connection, message handling, and error paths.
-
-## Academic integrity
-
-The course handout requires code from external sources, including generative AI, to be cited in code comments with a link or brief note about its origin. Ensure the team can explain every part of the client implementation.
+- Use a controlled loopback peer under `tests/client/` to validate requests and return scripted replies. It can run independently of Cindy's source. Check version negotiation, sequential requests, LIST streams, interleaved and idle watcher events, invalid local commands, QUIT and redirected input. Exercise at least two concrete failures, such as connection refusal and server EOF during a frame. Record expected and actual results.
+- Commit your client sources, private headers and checks. Bill maintains shared headers, codec, CLI entry points, and the root Makefile. Raise any needed shared change with Bill.
+- Open a PR with head `Jennifer` and base `Bill`. Include compile and run commands, checks and results, known limitations, and source locations for connect, frame I/O, response dispatch, error handling and cleanup. Supply a short factual description of your contributions for the report.
+- In source comments, cite code drawn from external sources, including AI. Be ready to explain the implementation.

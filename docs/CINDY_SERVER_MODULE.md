@@ -1,66 +1,24 @@
 # Cindy — Server Module Work Brief
 
-## Purpose
+Work on the `Cindy` branch. Your module runs the TCP server for the in-memory task board. Bill reviews and merges your pull request into `Bill`.
 
-Implement the server-side module for the CSC209 Fall 2026 Socket Project. This brief is a work assignment for the `Cindy` branch; the course handout is the authority for grading requirements.
+## Start here
 
-The server must be part of a C application that uses TCP sockets, exchanges structured messages with clients, and supports at least three clients connected concurrently. The final application must build and run on `teach.cs` without downloaded libraries.
+1. Pull the latest `Cindy`. Read [Protocol v1](protocol.md), [Architecture and Integration](architecture.md), and [server.h](../include/server.h). The branch already contains the starter contract.
+2. Implement `int server_run(const server_config_t *config)` in `src/server/`. The public config provides a numeric IPv4 bind address, port, and optional stop flag. Return 0 after orderly shutdown or -1 with `errno` set on fatal failure. Your module owns the listening and accepted sockets.
+3. Use [protocol.h](../include/protocol.h) for the message data structure and codec signatures. Bill provides the codec and executable entry point. Compile your module objects while the codec is pending, then sync Bill's codec commit for run checks.
 
-## Source of truth and coordination
+## Implementation
 
-Before implementing message handling, obtain the shared application behavior and protocol contract from the project integrator on `BILL-Build`. Use the agreed `docs/protocol.md` and shared protocol header once they are published.
+- Set up the listening socket and multiplex traffic using `poll()` or `select()`. Maintain separate receive buffers, output queues, session IDs, handshake state, last request IDs and watch subscriptions. Clean up client and listening descriptors at the appropriate exit points.
+- TCP frames use a four-byte big-endian payload length, then 1–4,096 ASCII bytes. Fields are separated by literal tabs. Parse complete frames with the shared codec and retain partial input between reads. Track write offsets and apply the per-client queue limit in the architecture document. Handle split and coalesced frames without blocking other sessions.
+- Receive `HELLO`, then send `WELCOME`. Handle `ADD`, `LIST`, `CLAIM`, `DONE`, `WATCH`, and `QUIT` with the exact request IDs and response types in the specification. LIST sends `LIST_BEGIN`, zero or more `TASK` records, then `LIST_END`. Queue `OK`, `ERROR`, and unsolicited `EVENT` frames as defined there.
+- Keep up to 128 tasks and 32 active clients. Enforce the OPEN, CLAIMED and DONE transitions and ownership rules. A disconnected claimant's unfinished tasks reopen, and active watchers get a reopening event.
+- Check socket call results and handle partial writes, EOF, reset, bad lengths, invalid requests and slow readers. Isolate client failures, and return from `server_run()` when the optional stop flag is seen.
 
-- Do not invent message names, byte layouts, limits, or application features.
-- Do not assume the example Task Board's commands are required. That project is only a reference example.
-- If the protocol document and a header disagree, stop and ask the integrator to resolve the mismatch before coding against either version.
-- Keep the module independent of Jennifer's source files. Integration happens through the agreed wire protocol and public C interfaces, not by including or calling code from `src/client/`.
+## Verification and handoff
 
-## Ownership
-
-Work only on:
-
-- `src/server/` — server implementation and its private headers.
-- `tests/server/` — server-focused tests or test fixtures.
-
-Do not edit:
-
-- `src/client/`
-- `src/integration/`
-- Shared protocol headers or `docs/protocol.md`
-- The root Makefile, README, report, or submission files
-
-If the current branch does not yet contain these directories, create the needed directories and files under the paths above. Keep the public server API small and document it in a header so the integrator can connect it without depending on private implementation details.
-
-## Work sequence
-
-1. **Inspect the project skeleton and course requirements.** Confirm the intended program behavior and protocol with the integrator before implementing feature-specific behavior.
-2. **Design the server API.** Define the smallest public interface needed to start, run, and shut down the server. Tell the integrator the function names, arguments, return values, ownership rules, and any assumptions before the interface is treated as stable.
-3. **Build the TCP server lifecycle.** Correctly create, bind, and listen on the server socket; accept clients; and close descriptors on normal and error paths.
-4. **Support genuine concurrency.** At least three clients must be connected at the same time. Use an architecture that meets the handout, such as a `select`/`poll` loop or a forking server. Do not serve clients one at a time. If using `fork`, implement and document child shutdown and collection with `wait` or `waitpid`.
-5. **Implement the agreed protocol.** TCP is a byte stream: do not assume one read returns one complete message or one write sends every byte. Follow the agreed framing, validate lengths and fields, handle partial I/O, and bound per-client buffers.
-6. **Keep clients isolated.** A slow or malformed client must not indefinitely block service to the other clients. Track per-client state and clean it up on disconnect or failure.
-7. **Handle and test failures.** Check important system-call results. Include tests for at least two meaningful failures, such as a client disconnect, malformed input, partial message, refused connection, or write failure. Demonstrate how the server detects and responds to each case.
-8. **Document the implementation for integration.** Add concise comments where needed and give the integrator exact build/test commands plus the files and line ranges for socket setup, accepting clients, concurrency, message processing, and cleanup.
-
-## Acceptance checklist
-
-The server module is ready for integration when:
-
-- It is written in C and uses only libraries available on `teach.cs`.
-- Its public API and protocol assumptions are documented and agreed with the integrator.
-- Three independent client processes can overlap in time when connected to it.
-- It handles repeated, structured client/server exchanges according to the shared contract.
-- It handles disconnects and at least two tested failure cases without corrupting other clients' sessions.
-- Socket descriptors and, if applicable, child processes are cleaned up correctly.
-- The module compiles cleanly with the project's separate-compilation build once the integrator wires it into the root Makefile.
-- The handoff lists files changed, test commands/results, remaining limitations, and relevant code locations.
-
-## Branch and handoff
-
-Commit this work to the `Cindy` branch only. Open a pull request with base branch `BILL-Build`; do not merge directly into `main`. Keep commits focused. In the pull request description, summarize the server API and protocol version used so the integrator can review compatibility.
-
-The final report and demo are team deliverables. Provide the integrator with accurate notes for the Contributions section and with file/line references that substantiate the server's concurrency and error-handling behavior.
-
-## Academic integrity
-
-The course handout requires code from external sources, including generative AI, to be cited in code comments with a link or brief note about its origin. Ensure the team can explain every part of the server implementation.
+- Use controlled TCP peers under `tests/server/`. They can run independently of Jennifer's source. Verify three peers remain connected together, task ownership, LIST boundaries, watcher events and claim reopening. Exercise split frames and a slow reader, plus at least two concrete failure paths such as malformed input and mid-frame EOF. Record expected and actual results.
+- Commit your server sources, private headers and checks. Bill maintains shared headers, codec, CLI entry points, and the root Makefile. Raise any needed shared change with Bill.
+- Open a PR with head `Cindy` and base `Bill`. Include compile and run commands, checks and results, known limitations, and source locations for socket setup, multiplexing, request dispatch, error handling and cleanup. Supply a short factual description of your contributions for the report.
+- In source comments, cite code drawn from external sources, including AI. Be ready to explain the implementation.
