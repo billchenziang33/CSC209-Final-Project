@@ -8,7 +8,9 @@ The server must be part of a C application that uses TCP sockets, exchanges stru
 
 ## Source of truth and coordination
 
-Before implementing message handling, obtain the shared application behavior and protocol contract from the project integrator on `BILL-Build`. Use the agreed `docs/protocol.md` and shared protocol header once they are published.
+Before implementing message handling, obtain the shared application behavior and protocol contract from the project integrator on `Bill`. Use the agreed `docs/protocol.md` and shared protocol header once they are published.
+
+After the integrator publishes the contract, fetch and merge `origin/Bill` into your Cindy branch before coding so `docs/protocol.md` and the shared headers are present locally. Keep committing to Cindy after that merge.
 
 - Do not invent message names, byte layouts, limits, or application features.
 - Do not assume the example Task Board's commands are required. That project is only a reference example.
@@ -34,7 +36,7 @@ If the current branch does not yet contain these directories, create the needed 
 ## Work sequence
 
 1. **Inspect the project skeleton and course requirements.** Confirm the intended program behavior and protocol with the integrator before implementing feature-specific behavior.
-2. **Design the server API.** Define the smallest public interface needed to start, run, and shut down the server. Tell the integrator the function names, arguments, return values, ownership rules, and any assumptions before the interface is treated as stable.
+2. **Use the shared server API.** Implement the public interface in `include/server.h`. Do not create a competing server header or silently change the shared signature. If the implementation requires an API change, send the integrator a concrete proposal before changing the interface.
 3. **Build the TCP server lifecycle.** Correctly create, bind, and listen on the server socket; accept clients; and close descriptors on normal and error paths.
 4. **Support genuine concurrency.** At least three clients must be connected at the same time. Use an architecture that meets the handout, such as a `select`/`poll` loop or a forking server. Do not serve clients one at a time. If using `fork`, implement and document child shutdown and collection with `wait` or `waitpid`.
 5. **Implement the agreed protocol.** TCP is a byte stream: do not assume one read returns one complete message or one write sends every byte. Follow the agreed framing, validate lengths and fields, handle partial I/O, and bound per-client buffers.
@@ -57,7 +59,7 @@ The server module is ready for integration when:
 
 ## Branch and handoff
 
-Commit this work to the `Cindy` branch only. Open a pull request with base branch `BILL-Build`; do not merge directly into `main`. Keep commits focused. In the pull request description, summarize the server API and protocol version used so the integrator can review compatibility.
+Commit this work to the `Cindy` branch only. Open a pull request with base branch `Bill`; do not merge directly into `main`. Keep commits focused. In the pull request description, summarize the server API and protocol version used so the integrator can review compatibility.
 
 The final report and demo are team deliverables. Provide the integrator with accurate notes for the Contributions section and with file/line references that substantiate the server's concurrency and error-handling behavior.
 
