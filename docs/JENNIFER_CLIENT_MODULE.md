@@ -8,7 +8,9 @@ The client must connect to the team's server over TCP, exchange structured messa
 
 ## Source of truth and coordination
 
-Before implementing commands or message encoding, obtain the application behavior and protocol contract from the project integrator on `BILL-Build`. Follow the agreed `docs/protocol.md` and shared protocol header once they are published.
+Before implementing commands or message encoding, obtain the application behavior and protocol contract from the project integrator on `Bill`. Follow the agreed `docs/protocol.md` and shared protocol header once they are published.
+
+After the integrator publishes the contract, fetch and merge `origin/Bill` into your Jennifer branch before coding so `docs/protocol.md` and the shared headers are present locally. Keep committing to Jennifer after that merge.
 
 - Do not invent message names, byte layouts, limits, or application features.
 - Do not assume the example Task Board's commands are required. That project is only a reference example.
@@ -34,7 +36,7 @@ If the current branch does not yet contain these directories, create the needed 
 ## Work sequence
 
 1. **Confirm the user-visible behavior.** Ask the integrator for the list of supported operations, expected inputs, and how results and server errors should be presented. Do not add unapproved application features.
-2. **Design the client API.** Define the smallest public interface needed to parse arguments, connect, run the client interaction, and clean up. Give the integrator function names, arguments, return values, ownership rules, and assumptions before the API is treated as stable.
+2. **Use the shared client API.** Implement the public interface in `include/client.h`. Do not create a competing client header or silently change the shared signature. If the implementation requires an API change, send the integrator a concrete proposal before changing the interface.
 3. **Validate startup input.** Parse and validate the agreed host/address, port, and any application arguments. Print a concise usage message for invalid command lines and avoid using uninitialized or out-of-range values.
 4. **Implement TCP connection and message exchange.** Use `socket()` and `connect()` correctly. Follow the shared message framing and encoding. TCP is a byte stream, so handle partial sends and receives and do not assume one call corresponds to one complete message.
 5. **Support the agreed interaction flow.** Implement the commands and response display defined by the product/protocol contract. Support repeated exchanges for as long as the design requires; the handout considers a one-request/one-reply client that immediately exits too simple for an A-level project.
@@ -57,7 +59,7 @@ The client module is ready for integration when:
 
 ## Branch and handoff
 
-Commit this work to the `Jennifer` branch only. Open a pull request with base branch `BILL-Build`; do not merge directly into `main`. Keep commits focused. In the pull request description, state the server/protocol version used and summarize the client API so the integrator can review compatibility.
+Commit this work to the `Jennifer` branch only. Open a pull request with base branch `Bill`; do not merge directly into `main`. Keep commits focused. In the pull request description, state the server/protocol version used and summarize the client API so the integrator can review compatibility.
 
 The final report and demo are team deliverables. Give the integrator accurate notes for the Contributions section and file/line references for the client connection, message handling, and error paths.
 
