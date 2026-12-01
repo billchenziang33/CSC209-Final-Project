@@ -157,12 +157,23 @@ int client_next_frame(client_state_t *state, protocol_message_t *message);
 /* ---- client_cmd.c: terminal command parsing (no I/O) ---- */
 
 /*
- * Parse one input line (no trailing '\n') into a request message. The
- * caller assigns request_id only after a successful parse.
+ * Parse one input line into a request message (type plus task_id, enabled
+ * or text as the command needs). Performs no I/O.
+ *
+ * Parameters:
+ *   line       - line bytes without the '\n'; need not be NUL-terminated.
+ *                One trailing '\r' is ignored. Explicit length lets the
+ *                parser reject embedded NUL bytes from raw read() input.
+ *   length     - number of bytes in line.
+ *   message    - filled on success; request_id is left 0 for the caller to
+ *                assign, so invalid commands never consume an ID.
+ *   diagnostic - set to a static explanation when -1 is returned.
+ *
  * Returns 0 for a valid command, 1 for a blank line to ignore, or -1 for
- * invalid input with *diagnostic set to a static explanation.
+ * invalid input.
  */
 int client_parse_command(const char *line,
+                         size_t length,
                          protocol_message_t *message,
                          const char **diagnostic);
 
