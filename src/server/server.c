@@ -89,10 +89,10 @@ static int open_listener(const server_config_t *config)
     /* NULL bind address means "all IPv4 interfaces" (server.h contract). */
     const char *ip = NULL;
     if (config->bind_ipv4 != NULL){
-        const char *ip = config->bind_ipv4;
+        ip = config->bind_ipv4;
     }
     else {
-        const char *ip = "0.0.0.0";
+        ip = "0.0.0.0";
     }
 
     struct sockaddr_in addr;
@@ -493,7 +493,8 @@ int server_run(const server_config_t *config)
             return -1;
         }
         if (ready == 0) {
-            continue;                      
+            continue;
+        }
 
         /* (c) Serve each ready client: at most one read and one write. */
         for (nfds_t k = 1; k < count; k++) {
