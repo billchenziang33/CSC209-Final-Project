@@ -19,6 +19,7 @@
  */
 
 #include <inttypes.h>
+#include <stdarg.h>
 #include <stdio.h>
 
 #include "client_internal.h"
@@ -208,11 +209,18 @@ void client_print_event(FILE *out, const protocol_message_t *message)
 
 /*
  * Print a message that comes from the client itself rather than the
- * server, such as a diagnostic for an invalid command.
+ * server, such as a diagnostic for an invalid command. Takes printf-style
+ * arguments (see client_internal.h).
  * Example: "[client] usage: WATCH ON | WATCH OFF"
  */
-void client_print_notice(FILE *out, const char *text)
+void client_print_notice(FILE *out, const char *format, ...)
 {
-    fprintf(out, "[client] %s\n", text);
+    va_list args;
+
+    fputs("[client] ", out);
+    va_start(args, format);
+    vfprintf(out, format, args);
+    va_end(args);
+    fputc('\n', out);
     fflush(out);
 }

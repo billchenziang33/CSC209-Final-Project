@@ -188,7 +188,13 @@ void client_print_task(FILE *out, const protocol_message_t *message);
 void client_print_list_end(FILE *out, const protocol_message_t *message);
 void client_print_event(FILE *out, const protocol_message_t *message);
 
-/* Print a client-side note such as a local diagnostic, then flush out. */
-void client_print_notice(FILE *out, const char *text);
+/*
+ * Print a client-side note such as a local diagnostic or a connection
+ * failure, prefixed with "[client] ", then flush out. format and the
+ * following arguments work like printf(); the attribute lets gcc check
+ * them against the format string at compile time.
+ */
+void client_print_notice(FILE *out, const char *format, ...)
+    __attribute__((format(printf, 2, 3)));
 
 #endif
