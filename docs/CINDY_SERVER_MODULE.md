@@ -5,9 +5,8 @@ Work on the `Cindy` branch. Your module runs the TCP server for the in-memory ta
 ## Start here
 
 1. Pull the latest `Cindy`. Read [Protocol v1](protocol.md), [Architecture and Integration](architecture.md), and [server.h](../include/server.h). The branch already contains the starter contract.
-2. If `bind_ipv4` is NULL, `server_run()` binds to `0.0.0.0`; Bill's command-line entry point passes `127.0.0.1` when its optional bind argument is omitted. If a `stop_requested` flag is provided, ensure blocking readiness waits wake or time out so you can check it; on stop, close the listening socket and all client sockets and return 0.
-3. Implement `int server_run(const server_config_t *config)` in `src/server/`. The public config provides a numeric IPv4 bind address, port, and optional stop flag. Return 0 after orderly shutdown or -1 with `errno` set on fatal failure. Your module owns the listening and accepted sockets.
-4. Use [protocol.h](../include/protocol.h) for the message data structure and codec signatures. Bill provides the codec and executable entry point. Compile your module objects while the codec is pending, then sync Bill's codec commit for run checks.
+2. Implement `int server_run(const server_config_t *config)` in `src/server/`. The public config provides a numeric IPv4 bind address, port, and optional stop flag. Return 0 after orderly shutdown or -1 with `errno` set on fatal failure. Your module owns the listening and accepted sockets.
+3. Use [protocol.h](../include/protocol.h) for the message data structure and codec signatures. Bill provides the codec and executable entry point. Compile your module objects while the codec is pending, then sync Bill's codec commit for run checks.
 
 ## Implementation
 

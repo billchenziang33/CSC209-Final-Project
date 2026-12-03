@@ -1,0 +1,4 @@
+# Build output and per-run logs from the client checks.
+build/
+# Python bytecode cache created when check_client.py is imported.
+__pycache__/
