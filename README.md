@@ -1,13 +1,47 @@
-# CSC 209 Final Project
+# CSC 209 Socket Final Project
 
-The project design is a shared task board. A C server holds the board in memory, and multiple C client processes interact with it over TCP.
+This C project implements a concurrent, in-memory task board over IPv4 TCP. The server uses one `poll()` event loop for multiple clients. Each client exchanges length-prefixed, tab-separated protocol messages with the server.
 
-- [Protocol v1](docs/protocol.md) defines wire bytes, message types, request and response rules, and task state.
-- [Architecture and integration](docs/architecture.md) defines component boundaries, the planned build, integration order, and the rubric checks for the executable.
-- [Cindy's server brief](docs/CINDY_SERVER_MODULE.md) describes the server module and its acceptance criteria.
-- [Jennifer's client brief](docs/JENNIFER_CLIENT_MODULE.md) describes the client module and its acceptance criteria.
-- [Shared headers](include/) declare the public client, server, and codec interfaces.
+## Build
 
-The four branches share this design baseline. Cindy and Jennifer work in their own branches and open pull requests targeting `Bill`. Bill owns the shared codec and entry points, reviews both modules, and verifies the assembled project on teach.cs. The verified implementation then goes from `Bill` to `main`.
+On teach.cs, from a fresh clone of the final submission branch:
 
-The current repository snapshot is the design baseline. The build commands in the architecture document describe the expected interface once the modules and build files are implemented.
+```sh
+make clean
+make
+make check
+```
+
+The Makefile compiles each C source file separately and links the client and server with the shared codec. It uses only the C/POSIX system interfaces available on teach.cs.
+
+## Run
+
+In terminal 1, start the server on the loopback interface:
+
+```sh
+./server 5000
+```
+
+In terminals 2, 3, and 4, start three independent clients:
+
+```sh
+./client 127.0.0.1 5000
+```
+
+Each client accepts one command per line:
+
+```text
+WATCH ON
+ADD Prepare the project demo
+LIST
+CLAIM 1
+DONE 1
+WATCH OFF
+QUIT
+```
+
+Keep all three client processes connected while one watches and another adds or updates tasks to demonstrate concurrent sessions and watcher events. Use Ctrl-C in the server terminal for orderly shutdown. See [protocol v1](docs/protocol.md), [architecture and rubric evidence](docs/architecture.md), and [the Bill integration plan](docs/BILL_INTEGRATION_PLAN.md) for implementation details and acceptance checks.
+
+## Test
+
+`make check` runs the shared codec round-trip and malformed-input checks, client checks against the real executable and codec, server checks over real TCP connections, and a three-process client integration check. The server test covers three simultaneous sessions, request/response behavior, watcher updates, disconnect cleanup, protocol errors, stream fragmentation/coalescing, task capacity, slow clients, and orderly shutdown. The report and demo video are separate course deliverables and must be prepared by the team from its final verified revision.

@@ -25,16 +25,16 @@ close. It then runs the client with a given stdin and checks three things:
 | File | Role |
 |---|---|
 | `check_client.py` | All checks and the fake server |
-| `client_driver.c` | **Temporary** `main()` that calls `client_run()` and prints the result and errno. Remove it when Bill's `./client` exists |
-| `stub_codec.c` | **Temporary** stand-in for Bill's codec. Remove it when the real codec lands |
-| `Makefile` | Builds `build/client_driver` with separate compilation |
+| `client_driver.c` | Test harness that calls `client_run()` and prints the result and errno |
+| `Makefile` | Builds `build/client_driver` with separate compilation and the shared codec |
 
 ## Results
 
 **Run:** 2026-12-02, macOS (Darwin 24.6.0), Apple clang 17.0.0,
 `-std=gnu99 -Wall -Wextra -pedantic`. The build was warning-free.
-**Codec:** `stub_codec.c`.
-**Outcome:** 24 / 24 passed.
+**Codec:** The original run used a temporary test stub and is historical only.
+**Outcome:** 24 / 24 passed in that original run. The current integrated test
+below is the evidence for the shared codec and executable.
 
 ### Normal operation
 
@@ -75,17 +75,13 @@ correctly sends `ADD\t2`. That check failed with
 `server: expected 'ADD\t3\tbuy milk', got 'ADD\t2\tbuy milk'`, so a wrong
 wire byte is detected and reported.
 
-## Pending
+## Current integrated verification
 
-- **Real codec:** results so far use `stub_codec.c`. When Bill's codec
-  lands, run `make -C tests/client clean check CODEC_SRC=<path>` (the path
-  is relative to `tests/client/`), update this file, and delete
-  `stub_codec.c`.
-- **Real `./client`:** when Bill's executable exists, run
-  `python3 tests/client/check_client.py ./client`. The errno checks are
-  skipped automatically, because only the driver prints errno. Then delete
-  `client_driver.c`.
-- **teach.cs:** not yet run there.
-- **Interactive terminal:** typing live and pressing Ctrl-D (expect
-  `end of input; sending QUIT`) still needs a manual check.
-- **Not covered:** request-ID exhaustion, which would take 2^32 requests.
+On 2026-12-02 in Ubuntu 24.04 WSL, the client module test passed 24 / 24
+using `src/integration/protocol.c`. The root integrated suite passed codec
+checks, client checks 24 / 24, server checks 37 / 37, and a separate test
+with three overlapping client processes, watcher notification, shared task
+state, and orderly client shutdown. The root sources compiled with
+`-Wall -Wextra -pedantic -Werror`. A direct teach.cs build and the manual
+terminal demonstration remain pending. Request-ID exhaustion is not
+exercised because it would require billions of requests.

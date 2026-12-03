@@ -4,19 +4,15 @@
 #   make check    build, then run check_client.py
 #   make clean    remove build/
 #
-# Temporary: Bill owns the real client main() and the shared codec. Until
-# they land, client_driver.c stands in for main() and stub_codec.c for the
-# codec. With the real codec, run e.g.
-#   make clean check CODEC_SRC=../../src/integration/protocol.c
-# Once Bill's ./client exists, the checks can run on it directly:
-#   python3 tests/client/check_client.py ./client
+# The module-level driver uses the same codec as the project executables.
+# The root Makefile's `make check` also exercises the actual ./client binary.
 
 CC = gcc
 CFLAGS = -std=gnu99 -Wall -Wextra -pedantic -g
 ROOT = ../..
 CPPFLAGS = -I$(ROOT)/include -I$(ROOT)/src/client
 BUILD = build
-CODEC_SRC ?= stub_codec.c
+CODEC_SRC ?= ../../src/integration/protocol.c
 
 HEADERS = $(ROOT)/include/client.h $(ROOT)/include/protocol.h \
           $(ROOT)/src/client/client_internal.h
