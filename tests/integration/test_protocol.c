@@ -1,7 +1,7 @@
 /*
- * Focused tests for the shared wire codec. The codec and protocol tests are
- * project-written from the team protocol in docs/protocol.md; message data
- * is never serialized as a C struct.
+ * Focused tests for the shared wire codec.
+ * Attribution: AI-assisted tests drafted with OpenAI ChatGPT (Codex,
+ * 2026-12-02) from the team protocol in docs/protocol.md.
  */
 #include <arpa/inet.h>
 #include <assert.h>

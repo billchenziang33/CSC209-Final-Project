@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Exercise three independent client processes against one server."""
+"""Exercise three independent client processes against one server.
+
+Attribution: AI-assisted test drafted with OpenAI ChatGPT (Codex, 2026-12-02)
+from the project's client commands and concurrency requirements.
+"""
 import os
 import selectors
 import signal
