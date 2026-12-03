@@ -11,7 +11,7 @@
 #include <stdint.h>
 
 typedef struct {
-    const char *bind_ipv4; /* Numeric IPv4 address; NULL means 0.0.0.0. */
+    const char *bind_ipv4; /* Numeric IPv4 address; NULL means 0.0.0.0. The CLI passes 127.0.0.1 when omitted. */
     uint16_t port;         /* Must be in the range 1 through 65535. */
     const volatile sig_atomic_t *stop_requested; /* NULL disables flag checks. */
 } server_config_t;
